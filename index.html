@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FunStatFarm.py — Visual Studio Code</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --bg:#1f1f1f; --bg-editor:#1e1e1e; --bg-side:#181818;
+    --bg-title:#181818; --bg-tab:#252526; --bg-tab-active:#1e1e1e;
+    --bg-status:#007acc; --bg-panel:#181818;
+    --border:#2b2b2b; --border-light:#3c3c3c;
+    --text:#cccccc; --text-dim:#858585; --text-bright:#e0e0e0;
+    --blue:#007acc; --blue-btn:#0e639c;
+  }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 13px; background: var(--bg); color: var(--text);
+    height: 100vh; overflow: hidden; display: flex; flex-direction: column;
+    user-select: none;
+  }
+
+  /* ===== TOP MENU BAR ===== */
+  .topbar {
+    height: 30px; background: var(--bg-title);
+    display: flex; align-items: center; padding: 0 8px; gap: 8px;
+    border-bottom: 1px solid var(--border); font-size: 12px;
+  }
+  .topbar .logo { color: #23a8f2; font-size: 15px; font-weight: bold; margin-right: 4px; }
+  .topbar .menu { display: flex; gap: 12px; color: #9d9d9d; }
+  .topbar .menu span { cursor: pointer; }
+  .topbar .menu span:hover { color: #fff; }
+  .topbar .nav-arrows {
+    display: flex; gap: 8px; margin-left: 12px; color: #6b6b6b; font-size: 13px;
+  }
+  .topbar .nav-arrows span { cursor: pointer; }
+  .topbar .nav-arrows span:hover { color: #ccc; }
+  .topbar .search-box {
+    flex: 1; max-width: 460px; margin: 0 auto; height: 22px;
+    background: #2a2a2a; border: 1px solid #3c3c3c; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    color: #858585; font-size: 12px; cursor: pointer;
+  }
+  .topbar .search-box:hover { background: #333; border-color: #4a4a4a; }
+  .topbar .right-tools {
+    display: flex; align-items: center; gap: 10px; margin-left: auto;
+  }
+  .topbar .icon-btn { color: #9d9d9d; cursor: pointer; font-size: 13px; padding: 2px 4px; }
+  .topbar .icon-btn:hover { color: #fff; }
+  .topbar .sign-in {
+    background: var(--blue); color: #fff; border: none; padding: 3px 10px;
+    border-radius: 3px; font-size: 11px; cursor: pointer; font-weight: 500;
+  }
+  .topbar .sign-in:hover { background: #1177bb; }
+  .topbar .win-controls { display: flex; gap: 12px; color: #9d9d9d; margin-left: 8px; font-size: 12px; }
+
+  /* ===== MAIN LAYOUT ===== */
+  .main { flex: 1; display: flex; overflow: hidden; }
+
+  /* ===== ACTIVITY BAR ===== */
+  .activitybar {
+    width: 48px; background: #181818; display: flex;
+    flex-direction: column; align-items: center; padding: 8px 0;
+    gap: 4px; border-right: 1px solid var(--border);
+  }
+  .activitybar .icon {
+    width: 48px; height: 44px; display: flex; align-items: center;
+    justify-content: center; cursor: pointer; color: #858585;
+    font-size: 19px; position: relative; transition: color .15s;
+  }
+  .activitybar .icon:hover { color: #e0e0e0; }
+  .activitybar .icon.active { color: #e0e0e0; }
+  .activitybar .icon.active::before {
+    content: ''; position: absolute; left: 0; top: 4px; bottom: 4px;
+    width: 2px; background: #e0e0e0;
+  }
+  .activitybar .spacer { flex: 1; }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    width: 250px; background: #181818; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sidebar .explorer-header {
+    height: 36px; padding: 0 12px; display: flex; align-items: center;
+    justify-content: space-between; font-size: 11px; letter-spacing: .06em;
+    color: #9d9d9d; text-transform: uppercase; font-weight: 600;
+  }
+  .sidebar .explorer-header .dots { color: #858585; cursor: pointer; letter-spacing: 1px; }
+  .sidebar .section-title {
+    padding: 6px 12px; font-size: 11px; color: #9d9d9d;
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+    border-top: 1px solid #242424; border-bottom: 1px solid #242424;
+  }
+  .sidebar .section-title .arrow { font-size: 9px; color: #858585; }
+  .sidebar .empty-state {
+    padding: 12px 14px; color: #b0b0b0; font-size: 12px; line-height: 1.5;
+  }
+  .sidebar .open-folder-btn {
+    display: block; width: calc(100% - 28px); margin: 10px 14px 12px;
+    background: var(--blue-btn); color: #fff; border: none;
+    padding: 6px 0; border-radius: 2px; font-size: 12px; cursor: pointer;
+    text-align: center; font-weight: 500;
+  }
+  .sidebar .open-folder-btn:hover { background: #1177bb; }
+  .sidebar .note {
+    padding: 0 14px 12px; color: #9d9d9d; font-size: 11px; line-height: 1.5;
+  }
+  .sidebar .note a { color: #3794ff; text-decoration: none; cursor: pointer; }
+  .sidebar .note a:hover { text-decoration: underline; }
+  .sidebar .spacer { flex: 1; }
+  .sidebar .timeline {
+    padding: 6px 12px; font-size: 11px; color: #9d9d9d;
+    border-top: 1px solid #242424; display: flex; align-items: center; gap: 6px;
+  }
+  .sidebar .timeline .arrow { font-size: 9px; color: #858585; }
+
+  /* ===== EDITOR AREA ===== */
+  .editor-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #1e1e1e; }
+
+  .tabs {
+    display: flex; background: #252526; height: 35px;
+    border-bottom: 1px solid var(--border); overflow-x: auto;
+  }
+  .tab {
+    display: flex; align-items: center; gap: 6px; padding: 0 12px;
+    background: #2d2d2d; color: #969696; border-right: 1px solid #252526;
+    cursor: pointer; white-space: nowrap; font-size: 12px;
+  }
+  .tab.active {
+    background: #1e1e1e; color: #fff; border-top: 1px solid var(--blue);
+  }
+  .tab .py-icon { color: #3776ab; font-size: 13px; }
+  .tab .close { opacity: .6; font-size: 14px; margin-left: 6px; }
+  .tab .close:hover { opacity: 1; background: #3c3c3c; border-radius: 3px; }
+
+  .breadcrumbs {
+    height: 22px; padding: 0 14px; font-size: 11px; color: #969696;
+    display: flex; align-items: center; gap: 5px; background: #1e1e1e;
+    border-bottom: 1px solid #252526;
+  }
+  .breadcrumbs .py-icon { color: #3776ab; }
+  .breadcrumbs .sep { color: #6b6b6b; }
+
+  /* Editor + Minimap */
+  .editor-wrap {
+    flex: 1; display: flex; overflow: hidden; position: relative; background: #1e1e1e;
+  }
+  .code-scroll {
+    flex: 1; display: flex; overflow: auto; font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13.5px; line-height: 1.65; padding: 8px 0;
+  }
+  .gutter {
+    padding: 0 14px 0 16px; text-align: right; color: #6e7681;
+    user-select: none; min-width: 52px;
+  }
+  .gutter div { height: 1.65em; }
+  .gutter .active-ln { color: #c6c6c6; }
+
+  .code {
+    padding: 0 16px 0 6px; white-space: pre; flex: 1; color: #d4d4d4;
+  }
+  .code .line { min-height: 1.65em; }
+  .code .line.current { background: rgba(255,255,255,.04); }
+
+  /* Python syntax */
+  .t-kw  { color: #569cd6; }
+  .t-kw2 { color: #c586c0; }
+  .t-fn  { color: #dcdcaa; }
+  .t-str { color: #ce9178; }
+  .t-num { color: #b5cea8; }
+  .t-com { color: #6a9955; font-style: italic; }
+  .t-self{ color: #9cdcfe; }
+  .t-var { color: #9cdcfe; }
+  .t-pun { color: #d4d4d4; }
+  .t-cls { color: #4ec9b0; }
+
+  .cursor {
+    display: inline-block; width: 2px; height: 1.1em;
+    background: #aeafad; vertical-align: middle;
+    animation: blink 1s steps(2) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Minimap */
+  .minimap {
+    width: 64px; background: #1e1e1e; border-left: 1px solid #252526;
+    padding: 8px 4px; overflow: hidden; position: relative;
+  }
+  .minimap-line {
+    height: 2px; margin-bottom: 2px; border-radius: 1px;
+    background: #3a3a3a; width: 100%;
+  }
+  .minimap-line.b { background:#569cd6; width:75%; }
+  .minimap-line.g { background:#6a9955; width:60%; }
+  .minimap-line.y { background:#dcdcaa; width:85%; }
+  .minimap-line.o { background:#ce9178; width:50%; }
+
+  /* ===== BOTTOM PANEL ===== */
+  .panel {
+    height: 190px; background: #181818; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column;
+  }
+  .panel-tabs {
+    height: 30px; display: flex; align-items: center; padding: 0 10px;
+    gap: 16px; font-size: 11px; color: #969696; border-bottom: 1px solid #242424;
+  }
+  .panel-tabs span { cursor: pointer; padding: 6px 2px; }
+  .panel-tabs span:hover { color: #ccc; }
+  .panel-tabs span.active { color: #fff; border-bottom: 1px solid #fff; }
+  .panel-tabs .panel-right { margin-left: auto; display: flex; gap: 12px; color: #858585; }
+
+  .terminal-body {
+    flex: 1; padding: 8px 14px; font-family: 'Consolas', monospace;
+    font-size: 12.5px; line-height: 1.5; color: #cccccc; overflow: auto;
+    user-select: text;
+  }
+  .terminal-body .prompt { color: #4ec9b0; }
+  .terminal-body .cmd { color: #fff; }
+  .terminal-body .out { color: #858585; }
+  .terminal-body .ok { color: #6a9955; }
+
+  /* ===== STATUS BAR ===== */
+  .statusbar {
+    height: 22px; background: #007acc; color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px; font-size: 11px;
+  }
+  .statusbar .left, .statusbar .right { display: flex; gap: 14px; align-items: center; }
+  .statusbar span { cursor: pointer; opacity: .95; }
+  .statusbar span:hover { opacity: 1; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #424242; }
+  ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">◈</div>
+  <div class="menu">
+    <span>File</span><span>Edit</span><span>Selection</span>
+    <span>View</span><span>Go</span><span>Run</span><span>Terminal</span><span>Help</span>
+  </div>
+  <div class="nav-arrows"><span>←</span><span>→</span></div>
+  <div class="search-box">Search</div>
+  <div class="right-tools">
+    <span class="icon-btn">⊞</span>
+    <span class="icon-btn">💬</span>
+    <button class="sign-in">Sign In</button>
+    <div class="win-controls"><span>—</span><span>□</span><span>✕</span></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- ACTIVITY BAR -->
+  <div class="activitybar">
+    <div class="icon active" title="Explorer">🗎</div>
+    <div class="icon" title="Search">🔍</div>
+    <div class="icon" title="Source Control">⑂</div>
+    <div class="icon" title="Run and Debug">▷</div>
+    <div class="icon" title="Extensions">▦</div>
+    <div class="spacer"></div>
+    <div class="icon" title="Accounts">👤</div>
+    <div class="icon" title="Settings">⚙</div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="explorer-header">
+      <span>Explorer</span>
+      <span class="dots">⋯</span>
+    </div>
+    <div class="section-title"><span class="arrow">›</span> Outline</div>
+    <div class="section-title"><span class="arrow">⌄</span> No Folder Opened</div>
+    <div class="empty-state">You have not yet opened a folder.</div>
+    <button class="open-folder-btn">Open Folder</button>
+    <div class="note">
+      Opening a folder will close all currently open editors. To keep them open,
+      <a href="#">add a folder</a> instead.
+    </div>
+    <div class="spacer"></div>
+    <div class="timeline"><span class="arrow">›</span> Timeline</div>
+  </div>
+
+  <!-- EDITOR AREA -->
+  <div class="editor-area">
+    <div class="tabs">
+      <div class="tab active">
+        <span class="py-icon">🐍</span> FunStatFarm.py <span class="close">×</span>
+      </div>
+    </div>
+
+    <div class="breadcrumbs">
+      <span>C:</span><span class="sep">›</span>
+      <span>Users</span><span class="sep">›</span>
+      <span>sanec</span><span class="sep">›</span>
+      <span>Downloads</span><span class="sep">›</span>
+      <span>AyuGram Desktop</span><span class="sep">›</span>
+      <span class="py-icon">🐍</span>
+      <span>FunStatFarm.py</span>
+    </div>
+
+    <div class="editor-wrap">
+      <div class="code-scroll" id="codeScroll">
+        <div class="gutter" id="gutter"></div>
+        <div class="code" id="code"></div>
+      </div>
+      <div class="minimap" id="minimap"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-tabs">
+        <span>Problems</span>
+        <span>Output</span>
+        <span>Debug Console</span>
+        <span class="active">Terminal</span>
+        <div class="panel-right">
+          <span>🐍 Python</span>
+          <span>＋</span>
+          <span>⌄</span>
+          <span>🗑</span>
+          <span>⋯</span>
+          <span>✕</span>
+        </div>
+      </div>
+      <div class="terminal-body" id="terminal"></div>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="left">
+    <span>⑂ main*</span>
+    <span>↻ 0↓ 0↑</span>
+    <span id="st-status">⌨ typing...</span>
+  </div>
+  <div class="right">
+    <span id="st-line">Ln 1, Col 1</span>
+    <span>Spaces: 4</span>
+    <span>UTF-8</span>
+    <span>LF</span>
+    <span>Python</span>
+    <span>🔔</span>
+  </div>
+</div>
+
+<script>
+// ==========================================================
+//  ПОЛНЫЙ КОД FunStatFarm.py (с 1-й строки "# meta developer: wizik")
+// ==========================================================
+const RAW_CODE = `# meta developer: wizik
+
+import asyncio
+import random
+import base64
+import aiohttp
+import datetime
+import json
+from telethon import events, errors, types, functions
+from .. import loader, utils
+
+@loader.tds
+class FunStatFarmMod(loader.Module):
+    """Модуль автоматического взаимодействия с сервисами статистики"""
+    
+    strings = {
+        "name": "FunStatFarm",
+        "started": "🚀 <b>Цикл активности запущен!</b>",
+        "stopped": "🛑 <b>Цикл активности остановлен.</b>",
+        "changed": "🔄 <b>Зеркало обновлено:</b> <code>{}</code>",
+        "verifying": "🛡 <b>Обнаружена визуальная проверка. Анализирую...</b>",
+        "solved": "🤖 <b>Проверка пройдена. Выбор: {}</b>",
+        "error_api": "❌ <b>Не удалось получить юзернейм ни с одного сервера.</b>",
+        "error_ai": "❌ <b>Ошибка внешнего обработчика: {}</b>",
+        "target_dead": "💀 <b>Сервис недоступен (аккаунт удален), ищу новое зеркало...</b>",
+        "cfg_target": "Юзернейм целевого сервиса (оставьте пустым для автопоиска)",
+        "cfg_interval": "Частота взаимодействия в секундах",
+        "cfg_incognito": "Режим инкогнито (отправка через отложенные сообщения)"
+    }
+
+    active = False
+    task = None
+    last_media_id = None
+
+    def __init__(self):
+        super().__init__()
+        self.config = loader.ModuleConfig(
+            loader.ConfigValue(
+                "target_bot",
+                "",
+                lambda: self.strings("cfg_target")
+            ),
+            loader.ConfigValue(
+                "interval",
+                15,
+                lambda: self.strings("cfg_interval")
+            ),
+            loader.ConfigValue(
+                "incognito",
+                True,
+                lambda: self.strings("cfg_incognito")
+            )
+        )
+        self.active = False
+        self.task = None
+        self.last_media_id = None
+
+    async def client_ready(self, client, db):
+        self.client = client
+
+    async def _get_new_bot(self):
+        """Получение нового юзернейма через API"""
+        urls = [
+            "https://funstat.info/api/v1/bot/random",
+            "http://telelog.info/api/v1/bot/random",
+            "http://telelog.org/api/v1/bot/random"
+        ]
+        random.shuffle(urls)
+        
+        timeout = aiohttp.ClientTimeout(total=15)
+        
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            for url in urls:
+                try:
+                    async with session.get(url) as resp:
+                        if resp.status == 200:
+                            text = await resp.text()
+                            try:
+                                data = json.loads(text)
+                            except json.JSONDecodeError:
+                                continue
+                            bot = data.get("tag") or data.get("username")
+                            if bot:
+                                if not bot.startswith("@"):
+                                    bot = "@" + bot
+                                self.config["target_bot"] = bot
+                                return bot
+                except Exception:
+                    continue
+        return None
+
+    async def _prepare_chat(self, peer):
+        """Отключение уведомлений и перенос в архив"""
+        try:
+            entity = await self.client.get_entity(peer)
+            await self.client(functions.account.UpdateNotifySettingsRequest(
+                peer=types.InputNotifyPeer(peer=await self.client.get_input_entity(entity)),
+                settings=types.InputPeerNotifySettings(mute_until=2147483647)
+            ))
+            await self.client(functions.folders.EditPeerFoldersRequest(
+                folder_peers=[types.InputFolderPeer(peer=await self.client.get_input_entity(entity), folder_id=1)]
+            ))
+        except Exception:
+            pass
+
+    async def _solve_visual_test(self, message):
+        """Логика прохождения проверки через AI"""
+        try:
+            media_bytes = await message.download_media(bytes)
+            if not media_bytes:
+                return False
+            
+            base64_image = base64.b64encode(media_bytes).decode('utf-8')
+            
+            buttons = []
+            if message.buttons:
+                for row in message.buttons:
+                    for btn in row:
+                        buttons.append(btn.text)
+            
+            if len(buttons) < 3:
+                return False
+
+            prompt = (
+                f"Проанализируй текст с изображения и выбери наиболее подходящий эмодзи "
+                f"из списка:\\n"
+                f"{buttons[0]}\\n{buttons[1]}\\n{buttons[2]}\\n"
+                f"В ответе напиши только выбранный эмодзи."
+            )
+
+            payload = {
+                "model": "openai",
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": prompt},
+                            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{base64_image}"}}
+                        ]
+                    }
+                ]
+            }
+
+            async with aiohttp.ClientSession() as session:
+                async with session.post(
+                    'https://text.pollinations.ai/openai', 
+                    json=payload, 
+                    headers={'Content-Type': 'application/json'}
+                ) as resp:
+                    if resp.status == 200:
+                        raw_text = await resp.text()
+                        target_emoji = raw_text.strip().replace('"', '').replace("'", "").replace(".", "")
+                        for row in message.buttons:
+                            for btn in row:
+                                if target_emoji in btn.text or btn.text in target_emoji:
+                                    await btn.click()
+                                    return target_emoji
+        except Exception as e:
+            await self.client.send_message("me", self.strings("error_ai").format(str(e)))
+        return False
+
+    @loader.command()
+    async def funstart(self, message):
+        """- запуск цикла активности"""
+        if self.active:
+            return await utils.answer(message, "⚠️ Цикл уже запущен.")
+        
+        self.active = True
+        self.task = asyncio.create_task(self.worker())
+        await utils.answer(message, self.strings("started"))
+
+    @loader.command()
+    async def funstop(self, message):
+        """- полная остановка цикла"""
+        self.active = False
+        if self.task:
+            self.task.cancel()
+            self.task = None
+        await utils.answer(message, self.strings("stopped"))
+
+    @loader.command()
+    async def funchange(self, message):
+        """- принудительное обновление рабочего зеркала"""
+        await utils.answer(message, "🔄 <b>Ищу новое зеркало...</b>")
+        new_bot = await self._get_new_bot()
+        if new_bot:
+            await self._prepare_chat(new_bot)
+            await utils.answer(message, self.strings("changed").format(new_bot))
+        else:
+            await utils.answer(message, self.strings("error_api"))
+
+    async def worker(self):
+        search_bot = "@en_SearchBot"
+        
+        while self.active:
+            try:
+                target = self.config["target_bot"]
+                
+                if not target:
+                    target = await self._get_new_bot()
+                    if not target:
+                        await asyncio.sleep(60)
+                        continue
+                    await self._prepare_chat(target)
+
+                try:
+                    entity = await self.client.get_entity(target)
+                    if isinstance(entity, types.User) and entity.deleted:
+                        raise ValueError("Bot deleted")
+                except (ValueError, errors.RpcError):
+                    await self.client.send_message("me", self.strings("target_dead"))
+                    self.config["target_bot"] = "" 
+                    continue
+
+                try:
+                    async for last_msg in self.client.iter_messages(target, limit=1):
+                        if last_msg.photo and last_msg.buttons:
+                            total_buttons = sum(len(row) for row in last_msg.buttons)
+                            if total_buttons == 3:
+                                await self.client.send_message("me", self.strings("verifying"))
+                                solved = await self._solve_visual_test(last_msg)
+                                if solved:
+                                    await self.client.send_message("me", self.strings("solved").format(solved))
+                                    await asyncio.sleep(5) 
+                                continue 
+                except Exception:
+                    pass
+
+                msgs = await self.client.get_messages(search_bot, limit=1)
+                
+                if not msgs or not msgs[0].buttons:
+                    await self.client.send_message(search_bot, "/rand")
+                    await asyncio.sleep(5)
+                    continue
+
+                msg = msgs[0]
+                current_id = msg.media.to_dict().get('photo', {}).get('id') if msg.media else msg.text
+                
+                if current_id != self.last_media_id:
+                    send_kwargs = {
+                        "entity": target,
+                        "message": msg.text or "",
+                        "file": msg.media if msg.media else None
+                    }
+                    
+                    if self.config["incognito"]:
+                        send_kwargs["schedule"] = datetime.datetime.now() + datetime.timedelta(seconds=1)
+                    
+                    await self.client.send_message(**send_kwargs)
+                    self.last_media_id = current_id
+
+                pushed = False
+                if msg.buttons:
+                    for row in msg.buttons:
+                        for btn in row:
+                            if "Change" in btn.text or "Next" in btn.text:
+                                await btn.click()
+                                pushed = True
+                                break
+                        if pushed:
+                            break
+                    
+                    if not pushed:
+                        try:
+                            await msg.click(0)
+                        except Exception:
+                            pass
+
+                await asyncio.sleep(self.config["interval"])
+
+            except asyncio.CancelledError:
+                break
+            except Exception:
+                await asyncio.sleep(10)
+`.split('\n');
+
+// ==========================================================
+//  ПОДСВЕТКА PYTHON
+// ==========================================================
+const KW_BLUE = /\b(def|class|import|from|as|return|if|else|elif|for|while|in|not|and|or|is|None|True|False|try|except|finally|with|lambda|pass|break|continue|raise|global|nonlocal|yield)\b/;
+const KW_PINK = /\b(async|await)\b/;
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function highlightPython(line) {
+  if (!line) return '';
+
+  // комментарий целиком (если строка начинается с # или содержит # вне строк)
+  const commentIdx = line.indexOf('#');
+  if (commentIdx !== -1 && !/['"]/.test(line.slice(0, commentIdx))) {
+    return `<span class="t-com">${escapeHtml(line)}</span>`;
+  }
+
+  // токенизация: строки, числа, ключевые слова, функции, пунктуация
+  let out = '';
+  let i = 0;
+  while (i < line.length) {
+    const ch = line[i];
+
+    // строки в "..." или '...'
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      let j = i + 1;
+      while (j < line.length) {
+        if (line[j] === '\\') { j += 2; continue; }
+        if (line[j] === quote) { j++; break; }
+        j++;
+      }
+      out += `<span class="t-str">${escapeHtml(line.slice(i, j))}</span>`;
+      i = j;
+      continue;
+    }
+
+    // комментарий в середине строки
+    if (ch === '#') {
+      out += `<span class="t-com">${escapeHtml(line.slice(i))}</span>`;
+      break;
+    }
+
+    // число
+    if (/[0-9]/.test(ch)) {
+      let j = i;
+      while (j < line.length && /[0-9._]/.test(line[j])) j++;
+      out += `<span class="t-num">${line.slice(i, j)}</span>`;
+      i = j;
+      continue;
+    }
+
+    // слово
+    if (/[A-Za-z_]/.test(ch)) {
+      let j = i;
+      while (j < line.length && /[A-Za-z0-9_]/.test(line[j])) j++;
+      const word = line.slice(i, j);
+      const rest = line.slice(j);
+      let cls = '';
+      if (KW_PINK.test(word)) cls = 't-kw2';
+      else if (KW_BLUE.test(word)) cls = 't-kw';
+      else if (/^\s*\(/.test(rest)) cls = 't-fn';
+      else if (word === 'self') cls = 't-self';
+      else if (word === 'cls') cls = 't-self';
+      else cls = 't-var';
+
+      // декораторы
+      if (i > 0 && line[i-1] === '@') cls = 't-fn';
+
+      out += `<span class="${cls}">${escapeHtml(word)}</span>`;
+      i = j;
+      continue;
+    }
+
+    // пунктуация
+    out += `<span class="t-pun">${escapeHtml(ch)}</span>`;
+    i++;
+  }
+
+  return out;
+}
+
+// ==========================================================
+//  ПЕЧАТЬ КОДА ПО СИМВОЛАМ
+// ==========================================================
+const codeEl     = document.getElementById('code');
+const gutterEl   = document.getElementById('gutter');
+const codeScroll = document.getElementById('codeScroll');
+const minimapEl  = document.getElementById('minimap');
+const stLine     = document.getElementById('st-line');
+const stStatus   = document.getElementById('st-status');
+
+let lineIndex = 0;
+let charIndex = 0;
+let lineDivs = [];
+let cursorEl = null;
+
+function stripLine(line) {
+  return line; // печатаем по сырому тексту, затем перекрашиваем частично
+}
+
+// Частичный рендер строки с подсветкой (первые N видимых символов)
+function renderPartial(line, count) {
+  if (count >= line.length) return highlightPython(line);
+
+  // Берём подстроку, но чтобы не порвать HTML-теги — рендерим highlightPython
+  // и обрезаем видимую часть через "невидимую" обёртку нельзя,
+  // поэтому проще: подсвечиваем полную строку, а непропечатанное скрываем через span.
+  // Но чтобы курсор стоял в нужном месте — рендерим по кусочкам:
+  // перебираем символы, накапливаем HTML до count.
+  const full = highlightPython(line);
+  // Простой и надёжный способ: разрезаем по токенам нельзя без парсера,
+  // поэтому используем маркер: оборачиваем каждый видимый символ в span.
+  return highlightPrefix(line, count);
+}
+
+// Рендер первых count видимых символов с сохранением подсветки
+function highlightPrefix(line, count) {
+  // Получаем токены (сегменты) строки с классами
+  const tokens = tokenizePython(line);
+  let out = '';
+  let left = count;
+  for (const tok of tokens) {
+    if (left <= 0) break;
+    const part = tok.text.slice(0, left);
+    out += tok.cls ? `<span class="${tok.cls}">${escapeHtml(part)}</span>` : escapeHtml(part);
+    left -= part.length;
+  }
+  return out;
+}
+
+// Полная токенизация строки (для подсветки и посимвольной печати)
+function tokenizePython(line) {
+  const tokens = [];
+  let i = 0;
+  while (i < line.length) {
+    const ch = line[i];
+
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      let j = i + 1;
+      while (j < line.length) {
+        if (line[j] === '\\') { j += 2; continue; }
+        if (line[j] === quote) { j++; break; }
+        j++;
+      }
+      tokens.push({ text: line.slice(i, j), cls: 't-str' });
+      i = j;
+      continue;
+    }
+
+    if (ch === '#') {
+      tokens.push({ text: line.slice(i), cls: 't-com' });
+      break;
+    }
+
+    if (/[0-9]/.test(ch)) {
+      let j = i;
+      while (j < line.length && /[0-9._]/.test(line[j])) j++;
+      tokens.push({ text: line.slice(i, j), cls: 't-num' });
+      i = j;
+      continue;
+    }
+
+    if (/[A-Za-z_]/.test(ch)) {
+      let j = i;
+      while (j < line.length && /[A-Za-z0-9_]/.test(line[j])) j++;
+      const word = line.slice(i, j);
+      const rest = line.slice(j);
+      let cls = 't-var';
+      if (KW_PINK.test(word)) cls = 't-kw2';
+      else if (KW_BLUE.test(word)) cls = 't-kw';
+      else if (/^\s*\(/.test(rest)) cls = 't-fn';
+      else if (word === 'self' || word === 'cls') cls = 't-self';
+      if (i > 0 && line[i-1] === '@') cls = 't-fn';
+
+      tokens.push({ text: word, cls });
+      i = j;
+      continue;
+    }
+
+    // пробелы и пунктуация — без класса
+    if (ch === ' ' || ch === '\t') {
+      let j = i;
+      while (j < line.length && (line[j] === ' ' || line[j] === '\t')) j++;
+      tokens.push({ text: line.slice(i, j), cls: '' });
+      i = j;
+      continue;
+    }
+
+    tokens.push({ text: ch, cls: 't-pun' });
+    i++;
+  }
+  return tokens;
+}
+
+// Печать
+let totalChars = 0;
+let typedChars = 0;
+RAW_CODE.forEach(l => totalChars += l.length);
+
+function typeChar() {
+  if (lineIndex >= RAW_CODE.length) {
+    stStatus.textContent = '✓ done';
+    if (cursorEl) cursorEl.remove();
+    return;
+  }
+
+  const rawLine = RAW_CODE[lineIndex];
+
+  // создаём строку при первом символе
+  if (charIndex === 0) {
+    const div = document.createElement('div');
+    div.className = 'line current';
+    if (lineDivs.length) lineDivs[lineDivs.length - 1].classList.remove('current');
+    lineDivs.push(div);
+    codeEl.appendChild(div);
+
+    const g = document.createElement('div');
+    g.textContent = lineIndex + 1;
+    g.className = 'active-ln';
+    if (gutterEl.lastChild) gutterEl.lastChild.className = '';
+    gutterEl.appendChild(g);
+
+    // мини-карта
+    const mm = document.createElement('div');
+    const r = Math.random();
+    mm.className = 'minimap-line ' + (r < .25 ? 'b' : r < .5 ? 'g' : r < .75 ? 'y' : 'o');
+    mm.style.width = (40 + Math.random() * 60) + '%';
+    mm.style.marginLeft = (Math.random() * 30) + '%';
+    minimapEl.appendChild(mm);
+    minimapEl.scrollTop = minimapEl.scrollHeight;
+  }
+
+  const lineDiv = lineDivs[lineDivs.length - 1];
+  lineDiv.innerHTML = highlightPrefix(rawLine, charIndex + 1);
+
+  if (cursorEl) cursorEl.remove();
+  cursorEl = document.createElement('span');
+  cursorEl.className = 'cursor';
+  lineDiv.appendChild(cursorEl);
+
+  charIndex++;
+  typedChars++;
+
+  stLine.textContent = `Ln ${lineIndex + 1}, Col ${charIndex}`;
+  codeScroll.scrollTop = codeScroll.scrollHeight;
+
+  if (charIndex >= rawLine.length) {
+    // закончили строку
+    lineIndex++;
+    charIndex = 0;
+
+    if (lineIndex >= RAW_CODE.length) {
+      stStatus.textContent = '✓ done';
+      if (cursorEl) cursorEl.remove();
+      return;
+    }
+
+    // пауза между строками
+    setTimeout(typeChar, 25 + Math.random() * 40);
+    return;
+  }
+
+  // скорость печати символа (быстро)
+  let delay = 4 + Math.random() * 9;
+  const lastChar = rawLine[charIndex - 1];
+  if (lastChar === ',' || lastChar === ';') delay += 20;
+  if (lastChar === ':' || lastChar === '{' || lastChar === '}') delay += 15;
+
+  setTimeout(typeChar, delay);
+}
+
+// ==========================================================
+//  ТЕРМИНАЛ
+// ==========================================================
+const TERMINAL_LINES = [
+  { prompt: 'PS C:\\Users\\sanec\\Downloads\\AyuGram Desktop>', cmd: 'python -m hikkikomori', out: '' },
+  { prompt: '', cmd: '', out: '[*] Loading module FunStatFarm...' },
+  { prompt: '', cmd: '', out: '[*] meta developer: wizik' },
+  { prompt: '', cmd: '', out: '[*] Connecting to Telegram API...' },
+  { prompt: '', cmd: '', out: '[*] Session loaded: sanec' },
+  { prompt: '', cmd: '', out: '[*] Searching mirror: @en_SearchBot' },
+  { prompt: '', cmd: '', out: '[*] Target bot: @FunStatBot' },
+  { prompt: '', cmd: '', out: '[*] Starting worker loop...' },
+  { prompt: '', cmd: '', out: '[*] Cycle 1: farmed 12 coins' },
+  { prompt: '', cmd: '', out: '[*] Cycle 2: farmed 18 coins' },
+  { prompt: '', cmd: '', out: '[*] Cycle 3: farmed 15 coins' },
+  { prompt: '', cmd: '', out: '[*] Cycle 4: farmed 21 coins' },
+  { prompt: '', cmd: '', out: '[*] Cycle 5: farmed 19 coins' },
+  { prompt: '', cmd: '', out: '[*] Mirror updated successfully' },
+  { prompt: '', cmd: '', out: '[*] Total farmed: 85 coins' },
+  { prompt: '', cmd: '', out: '✓ Worker running in background' }
+];
+
+const terminalEl = document.getElementById('terminal');
+let termIndex = 0;
+
+function typeTerminal() {
+  if (termIndex >= TERMINAL_LINES.length) return;
+  const item = TERMINAL_LINES[termIndex];
+
+  const lineDiv = document.createElement('div');
+  let html = '';
+  if (item.prompt) html += `<span class="prompt">${item.prompt}</span> `;
+  if (item.cmd) html += `<span class="cmd">${item.cmd}</span>`;
+  if (item.out) html += `<span class="out">${item.out}</span>`;
+  if (!item.out) html += ' <span class="ok">✓</span>';
+  lineDiv.innerHTML = html;
+  terminalEl.appendChild(lineDiv);
+  terminalEl.scrollTop = terminalEl.scrollHeight;
+
+  termIndex++;
+  setTimeout(typeTerminal, 450 + Math.random() * 350);
+}
+
+// ==========================================================
+//  СТАРТ
+// ==========================================================
+typeTerminal();
+setTimeout(typeChar, 400);
+</script>
+</body>
+</html>
